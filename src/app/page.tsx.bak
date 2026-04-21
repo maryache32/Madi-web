@@ -1,0 +1,536 @@
+"use client";
+
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  CalendarDays,
+  MapPinned,
+  UserCircle,
+  GraduationCap,
+  LogOut,
+  Sun,
+  Moon,
+} from "lucide-react";
+
+const NAV = [
+  { id: "schedule", label: "Расписание", icon: CalendarDays },
+  { id: "map",      label: "Карта",      icon: MapPinned },
+  { id: "profile",  label: "Профиль",    icon: UserCircle },
+] as const;
+
+type Tab = (typeof NAV)[number]["id"];
+
+/* ────────────────────────────────────────────────────── */
+/*  Sidebar                                               */
+/* ────────────────────────────────────────────────────── */
+
+function Sidebar({
+  active,
+  onTab,
+  dark,
+  onToggleTheme,
+  loggedIn,
+  onLogout,
+}: {
+  active: Tab;
+  onTab: (t: Tab) => void;
+  dark: boolean;
+  onToggleTheme: () => void;
+  loggedIn: boolean;
+  onLogout: () => void;
+}) {
+  return (
+    <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-white/[0.06]
+                       bg-gradient-to-b from-[#0d0f18] to-[#0a0c14]">
+        {/* ── Logo ── */}
+        <div className="flex flex-col items-center px-5 pt-7 pb-5">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl
+                          bg-[linear-gradient(135deg,#6C5CE7_0%,#a29bfe_100%)]
+                          shadow-[0_0_24px_rgba(108,92,231,0.35)]">
+            <GraduationCap className="h-7 w-7 text-white" />
+          </div>
+          <div className="mt-3 flex flex-col items-center">
+            <span className="text-lg font-extrabold tracking-tight text-white">
+              МАДИ
+            </span>
+            <span className="text-[11px] tracking-wide text-white/40 font-medium uppercase">
+              МАДИ
+            </span>
+          </div>
+        </div>
+
+        {/* ── Accent line ── */}
+        <div className="mx-5 h-px bg-gradient-to-r from-transparent via-[#6C5CE7]/50 to-transparent" />
+
+        {/* ── Navigation ── */}
+        <nav className="mt-4 flex flex-col gap-1.5 px-3">
+          <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-white/25">
+            Меню
+          </p>
+          {NAV.map(({ id, label, icon: Icon }) => {
+            const isActive = id === active;
+            return (
+              <button
+                key={id}
+                onClick={() => onTab(id)}
+                className={`group relative flex items-center gap-3.5 rounded-xl px-4 py-3 text-[13px] font-medium
+                            transition-all duration-200
+                            ${isActive
+                              ? "bg-[#6C5CE7]/15 text-white shadow-[inset_0_0_0_1px_rgba(108,92,231,0.25)]"
+                              : "text-white/45 hover:bg-white/[0.04] hover:text-white/75"
+                            }`}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="nav-glow"
+                    className="absolute inset-0 rounded-xl bg-[#6C5CE7]/10"
+                    transition={{ type: "spring", damping: 28, stiffness: 300 }}
+                  />
+                )}
+                <Icon className="relative h-[18px] w-[18px]" />
+                <span className="relative">{label}</span>
+                {isActive && (
+                  <motion.div
+                    layoutId="nav-dot"
+                    className="absolute right-3 h-1.5 w-1.5 rounded-full bg-[#6C5CE7]
+                               shadow-[0_0_6px_rgba(108,92,231,0.8)]"
+                    transition={{ type: "spring", damping: 28, stiffness: 400 }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* ── Bottom: Settings ── */}
+        <div className="mt-auto px-3 pb-5 pt-3">
+          <div className="mx-2 mb-3 h-px bg-white/[0.06]" />
+          <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-white/25">
+            Настройки
+          </p>
+
+          {/* Theme toggle */}
+          <button
+            onClick={onToggleTheme}
+            className="flex w-full items-center gap-3.5 rounded-xl px-4 py-2.5 text-[13px] font-medium
+                       text-white/45 transition-all duration-200 hover:bg-white/[0.04] hover:text-white/75"
+          >
+            {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+            {dark ? "Светлая тема" : "Тёмная тема"}
+          </button>
+
+          {/* Logout (visible when logged in) */}
+          <AnimatePresence>
+            {loggedIn && (
+              <motion.button
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                onClick={onLogout}
+                className="flex w-full items-center gap-3.5 rounded-xl px-4 py-2.5 text-[13px] font-medium
+                           text-red-400/60 transition-all duration-200 hover:bg-red-500/[0.08] hover:text-red-400"
+              >
+                <LogOut className="h-[18px] w-[18px]" />
+                Выйти из профиля
+              </motion.button>
+            )}
+          </AnimatePresence>
+
+          {/* Version */}
+          <p className="mt-4 px-4 text-[10px] text-white/20">v2.0 web</p>
+        </div>
+      </aside>
+  );
+}
+
+/* ────────────────────────────────────────────────────── */
+/*  App Shell                                             */
+/* ────────────────────────────────────────────────────── */
+
+export default function AppShell() {
+  const [tab, setTab] = useState<Tab>("schedule");
+  const [dark, setDark] = useState(true);
+  const [student, setStudent] = useState<string | null>(null);
+
+  const logout = () => {
+    setStudent(null);
+    setTab("profile");
+  };
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      {/* Sidebar — always visible */}
+      <Sidebar
+        active={tab}
+        onTab={setTab}
+        dark={dark}
+        onToggleTheme={() => setDark((v) => !v)}
+        loggedIn={student !== null}
+        onLogout={logout}
+      />
+
+      {/* Content */}
+      <div className={`flex min-w-0 flex-1 flex-col overflow-hidden ${dark
+        ? "bg-[#12141C] text-[#E8ECF4]"
+        : "bg-[#F0F2F8] text-[#1A1D2E]"
+      }`}>
+        <main className="flex-1 overflow-y-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={tab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="h-full"
+            >
+              {tab === "schedule" && <SchedulePage dark={dark} />}
+              {tab === "map"      && <MapPage dark={dark} />}
+              {tab === "profile"  && (
+                <ProfilePage
+                  dark={dark}
+                  student={student}
+                  onLogin={setStudent}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+/* ────────────────────────────────────────────────────── */
+/*  Schedule                                              */
+/* ────────────────────────────────────────────────────── */
+
+import scheduleData from "@/data/schedule.json";
+
+const DAYS_SHORT: Record<string, string> = {
+  Понедельник: "Пн", Вторник: "Вт", Среда: "Ср",
+  Четверг: "Чт", Пятница: "Пт", Суббота: "Сб", Воскресенье: "Вс",
+};
+
+const TYPE_STYLE: Record<string, { bg: string; text: string; border: string }> = {
+  Лекция:      { bg: "rgba(90,156,255,0.12)",  text: "#8CBCFF", border: "rgba(90,156,255,0.25)" },
+  Практика:    { bg: "rgba(62,216,138,0.12)",  text: "#70E8A8", border: "rgba(62,216,138,0.25)" },
+  Лабораторная: { bg: "rgba(240,96,96,0.12)",   text: "#FF9090", border: "rgba(240,96,96,0.25)" },
+  Семинар:     { bg: "rgba(240,184,64,0.12)",  text: "#FFD870", border: "rgba(240,184,64,0.25)" },
+};
+
+const TYPE_STYLE_LIGHT: Record<string, { bg: string; text: string; border: string }> = {
+  Лекция:      { bg: "rgba(74,141,248,0.10)",  text: "#2563EB", border: "rgba(74,141,248,0.20)" },
+  Практика:    { bg: "rgba(52,199,123,0.10)",  text: "#16A34A", border: "rgba(52,199,123,0.20)" },
+  Лабораторная: { bg: "rgba(239,68,68,0.10)",   text: "#DC2626", border: "rgba(239,68,68,0.20)" },
+  Семинар:     { bg: "rgba(245,158,11,0.10)",  text: "#D97706", border: "rgba(245,158,11,0.20)" },
+};
+
+function SchedulePage({ dark }: { dark: boolean }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const days = scheduleData.days;
+  const filtered = selected ? days.filter((d) => d.day === selected) : days;
+  const typeMap = dark ? TYPE_STYLE : TYPE_STYLE_LIGHT;
+
+  const pillBase = dark
+    ? "border-white/[0.08] bg-white/[0.03] text-white/45 hover:text-white/70"
+    : "border-black/[0.08] bg-white text-gray-500 hover:text-gray-700";
+  const pillActive = dark
+    ? "border-[#6C5CE7]/40 bg-[#6C5CE7]/15 text-[#a29bfe]"
+    : "border-indigo-300 bg-indigo-50 text-indigo-600";
+  const cardBg = dark ? "bg-white/[0.03] border-white/[0.06] hover:bg-white/[0.05]" : "bg-white border-gray-200 hover:shadow-lg";
+  const headingColor = dark ? "text-white" : "text-gray-900";
+  const subColor = dark ? "text-white/40" : "text-gray-500";
+  const mutedColor = dark ? "text-white/35" : "text-gray-400";
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mb-6">
+        <h1 className={`text-2xl font-bold tracking-tight ${headingColor}`}>
+          📅 Расписание
+        </h1>
+        <p className={`mt-1 text-sm ${subColor}`}>
+          {scheduleData.group} &bull; {scheduleData.semester}
+        </p>
+      </div>
+
+      {/* Pills */}
+      <div className="mb-6 flex flex-wrap gap-2">
+        <motion.button
+          onClick={() => setSelected(null)}
+          className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-150
+                      ${selected === null ? pillActive : pillBase}`}
+          whileTap={{ scale: 0.96 }}
+        >
+          Все дни
+        </motion.button>
+        {days.map((d) => {
+          const isActive = selected === d.day;
+          return (
+            <motion.button
+              key={d.day}
+              onClick={() => setSelected(isActive ? null : d.day)}
+              className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-150
+                          ${isActive ? pillActive : pillBase}`}
+              whileTap={{ scale: 0.96 }}
+            >
+              {DAYS_SHORT[d.day] ?? d.day}
+            </motion.button>
+          );
+        })}
+      </div>
+
+      {/* Grid */}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <AnimatePresence mode="popLayout">
+          {filtered.flatMap((day) =>
+            day.lessons.map((lesson, i) => (
+              <LessonCard
+                key={`${day.day}-${i}`}
+                lesson={lesson}
+                dark={dark}
+                cardBg={cardBg}
+                typeMap={typeMap}
+                mutedColor={mutedColor}
+                headingColor={headingColor}
+              />
+            ))
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+function LessonCard({
+  lesson, dark, cardBg, typeMap, mutedColor, headingColor,
+}: {
+  lesson: { time: string; subject: string; type: string; audience?: string; auditory?: string; teacher: string };
+  dark: boolean;
+  cardBg: string;
+  typeMap: Record<string, { bg: string; text: string; border: string }>;
+  mutedColor: string;
+  headingColor: string;
+}) {
+  const ts = typeMap[lesson.type] ?? typeMap["Лекция"];
+  const room = lesson.audience ?? lesson.auditory ?? "";
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, scale: 0.97, y: 4 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.97, y: -4 }}
+      transition={{ duration: 0.2 }}
+      className={`group rounded-xl border p-4 transition-all duration-200 ${cardBg}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className={`truncate text-[13px] font-semibold leading-tight ${headingColor}`}>
+            {lesson.subject}
+          </p>
+          <p className={`mt-1 text-xs ${mutedColor}`}>{lesson.teacher}</p>
+          {room && <p className={`mt-0.5 text-xs ${mutedColor}`}>Ауд. {room}</p>}
+        </div>
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <span className={`text-xs font-mono ${mutedColor}`}>{lesson.time}</span>
+          <span
+            className="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+            style={{
+              background: ts.bg,
+              color: ts.text,
+              borderColor: ts.border,
+            }}
+          >
+            {lesson.type}
+          </span>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ────────────────────────────────────────────────────── */
+/*  Map                                                   */
+/* ────────────────────────────────────────────────────── */
+
+function MapPage({ dark }: { dark: boolean }) {
+  const headingColor = dark ? "text-white" : "text-gray-900";
+  const subColor = dark ? "text-white/40" : "text-gray-500";
+  const cardBg = dark ? "bg-white/[0.03] border-white/[0.06]" : "bg-white border-gray-200";
+  const mutedColor = dark ? "text-white/35" : "text-gray-400";
+  const btnClass = dark
+    ? "border-[#6C5CE7]/40 bg-[#6C5CE7]/10 text-[#a29bfe] hover:bg-[#6C5CE7]/20"
+    : "border-indigo-300 bg-indigo-50 text-indigo-600 hover:bg-indigo-100";
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mb-6">
+        <h1 className={`text-2xl font-bold tracking-tight ${headingColor}`}>
+          🗺 Карта университета
+        </h1>
+        <p className={`mt-1 text-sm ${subColor}`}>
+          Загрузите изображение карты кампуса
+        </p>
+      </div>
+
+      <div className={`rounded-xl border ${cardBg} overflow-hidden`}>
+        <div className={`flex items-center justify-between border-b px-4 py-3 ${dark ? "border-white/[0.06]" : "border-gray-200"}`}>
+          <span className={`text-sm ${mutedColor}`}>Карта не загружена</span>
+          <button className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-all duration-150 ${btnClass}`}>
+            📂 Загрузить
+          </button>
+        </div>
+        <div className="flex h-80 items-center justify-center sm:h-[500px]">
+          <div className={`text-center ${mutedColor}`}>
+            <p className="text-5xl mb-3">🗺</p>
+            <p className="text-sm font-medium">Перетащите файл или нажмите «Загрузить»</p>
+            <p className="mt-1 text-xs opacity-60">PNG, JPG, BMP</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ────────────────────────────────────────────────────── */
+/*  Profile                                               */
+/* ────────────────────────────────────────────────────── */
+
+const STUDENTS: Record<string, {
+  full_name: string;
+  group: string;
+  course: number;
+  faculty: string;
+}> = {
+  АБ123456: { full_name: "Иванов Иван Иванович",        group: "УК1-01", course: 2, faculty: "Автомобильный транспорт" },
+  ВГ789012: { full_name: "Петрова Мария Сергеевна",      group: "УК2-03", course: 3, faculty: "Транспортное строительство" },
+  ДЕ345678: { full_name: "Сидоров Алексей Дмитриевич",   group: "АТ1-02", course: 1, faculty: "Автомобильный транспорт" },
+};
+
+function ProfilePage({
+  dark, student, onLogin,
+}: {
+  dark: boolean;
+  student: string | null;
+  onLogin: (code: string) => void;
+}) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const data = student ? STUDENTS[student] : null;
+
+  const headingColor = dark ? "text-white" : "text-gray-900";
+  const subColor = dark ? "text-white/40" : "text-gray-500";
+  const cardBg = dark ? "bg-white/[0.03] border-white/[0.06]" : "bg-white border-gray-200";
+  const mutedColor = dark ? "text-white/35" : "text-gray-400";
+  const inputClass = dark
+    ? "border-white/[0.08] bg-white/[0.04] text-white placeholder:text-white/20 focus:border-[#6C5CE7] focus:ring-[#6C5CE7]"
+    : "border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-400 focus:ring-indigo-400";
+  const btnPrimary = "bg-[#6C5CE7] text-white hover:brightness-110";
+  const initialsBg = dark ? "bg-[#6C5CE7]/15 text-[#a29bfe]" : "bg-indigo-100 text-indigo-600";
+
+  // Login
+  if (!data) {
+    return (
+      <div className="flex min-h-full items-center justify-center px-4 py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className={`w-full max-w-sm rounded-2xl border p-8 ${cardBg}`}
+        >
+          <div className="mb-6 text-center">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl
+                            bg-[linear-gradient(135deg,#6C5CE7,#a29bfe)] shadow-[0_0_20px_rgba(108,92,231,0.3)]">
+              <UserCircle className="h-7 w-7 text-white" />
+            </div>
+            <h2 className={`text-xl font-bold ${headingColor}`}>Вход в профиль</h2>
+            <p className={`mt-1 text-sm ${subColor}`}>Введите номер зачётной книжки</p>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className={`mb-1.5 block text-sm font-medium ${subColor}`}>
+                Номер зачётки
+              </label>
+              <input
+                type="text"
+                value={code}
+                onChange={(e) => { setCode(e.target.value); setError(""); }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    const key = code.trim().toUpperCase();
+                    if (STUDENTS[key]) { onLogin(key); setError(""); }
+                    else setError("Зачётная книжка не найдена");
+                  }
+                }}
+                placeholder="АБ123456"
+                className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none ring-1 ring-transparent
+                           focus:outline-none transition-all duration-150 ${inputClass}`}
+              />
+              <p className={`mt-1 text-xs ${mutedColor}`}>
+                Демо: АБ123456, ВГ789012, ДЕ345678
+              </p>
+            </div>
+
+            {error && (
+              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-sm text-red-400">
+                {error}
+              </motion.p>
+            )}
+
+            <button
+              onClick={() => {
+                const key = code.trim().toUpperCase();
+                if (STUDENTS[key]) { onLogin(key); setError(""); }
+                else setError("Зачётная книжка не найдена");
+              }}
+              className={`w-full rounded-xl py-2.5 text-sm font-semibold transition-all duration-150
+                         active:scale-[0.98] ${btnPrimary}`}
+            >
+              Войти
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Profile
+  const initials = data.full_name.split(" ").map((w) => w[0]).join("").slice(0, 2);
+
+  return (
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
+      <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+        <div className={`rounded-2xl border p-6 ${cardBg}`}>
+          <div className="flex items-center gap-4">
+            <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl
+                            text-lg font-bold ${initialsBg}`}>
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className={`truncate text-lg font-bold ${headingColor}`}>{data.full_name}</h2>
+              <p className={`text-sm ${subColor}`}>
+                {data.group} &bull; {data.course} курс &bull; {data.faculty}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {[
+            { label: "ФИО",       value: data.full_name },
+            { label: "Группа",    value: data.group },
+            { label: "Курс",      value: String(data.course) },
+            { label: "Факультет", value: data.faculty },
+          ].map(({ label, value }) => (
+            <div key={label} className={`rounded-xl border p-4 ${cardBg}`}>
+              <p className={`text-xs ${mutedColor}`}>{label}</p>
+              <p className={`mt-0.5 text-sm font-semibold ${headingColor}`}>{value}</p>
+            </div>
+          ))}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
